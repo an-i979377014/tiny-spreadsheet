@@ -1,6 +1,6 @@
 import F from'node:fs';const e=process.env,I=e.MAKEFUN_INPUT_DIR??'/input',O=e.MAKEFUN_OUTPUT_DIR??'/output';
 const C=s=>String.fromCharCode(s),T=/\s*(?:(\d+\.?\d*)|"((?:[^"]|"")*)"|(\$?[A-Z]\$?\d+(?::\$?[A-Z]\$?\d+)?)(?!\w)|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
-const at=s=>[s.replace(/\$/g,'').charCodeAt(0)-64,+s.match(/\d+/)[0]];
+const at=s=>[s.replace(/\$/g,'').charCodeAt(0)-64,+s.match(/\d+/)];
 const isE=v=>/^#(DIV\/0!|VALUE!|REF!|NAME\?|N\/A|NUM!|CIRC!)$/.test(v);
 let DD;
 function parse(s){DD=new Set();const ts=[];let m,i=0;T.lastIndex=0;while(m=T.exec(s))ts.push(m);
@@ -14,8 +14,8 @@ const civil=s=>{let d=new Date(s*864e5);return[d.getUTCFullYear(),d.getUTCMonth(
 function workbook(text){
   const M={},O=[];
   for(const l of text.split(C(10))){
-    let t=l.indexOf(C(9));if(t<0)continue;
-    let rf=l.slice(0,t),s=l.slice(t+1),[c,r]=at(rf),x={};
+    let p=l.split(C(9));if(p.length<2)continue;
+    let rf=p[0],s=p[1],[c,r]=at(rf),x={};
     if(s[0]==='=')x.ast=parse(s.slice(1)),x.d=DD,O.push(rf);
     else x.v=s[0]==="'"?s.slice(1):({TRUE:true,FALSE:false})[s]??(/^-?\d+(\.\d+)?$/.test(s)?+s:s);
     M[r*32+c]=x;
@@ -41,7 +41,7 @@ function workbook(text){
     CONCAT(a){let s='';for(let g of a){let q=rect(g);if(q){for(let v of all(q)){if(isE(v))return v;s+=S(v);}}else{let v=ev(g);if(isE(v))return v;s+=S(v);}}return s;},
     LEFT:strFn((t,n)=>t.slice(0,n)),RIGHT:strFn((t,n)=>n===0?'':t.slice(-n)),
     LEN(a){if(L(a,1,1))return'#VALUE!';let t=S(ev(a[0]));return isE(t)?t:t.length;},
-    DATE(a){if(L(a,3,3))return'#VALUE!';let[y,m,d]=a.map(Z);if(isE(y)||isE(m)||isE(d))return isE(y)?y:isE(m)?m:d;if(y<1900||y>9999)return'#NUM!';let t=y*12+m-1,yy=Math.floor(t/12),s=Date.UTC(yy,t-yy*12,1)/864e5+25569+d-1;return s<61||s>2958465?'#NUM!':s;},
+    DATE(a){if(L(a,3,3))return'#VALUE!';let[y,m,d]=a.map(Z);if(isE(y)||isE(m)||isE(d))return isE(y)?y:isE(m)?m:d;if(y<1900||y>9999)return'#NUM!';let t=y*12+m-1,s=Date.UTC(t/12|0,t%12,1)/864e5+25569+d-1;return s<61||s>2958465?'#NUM!':s;},
     YEAR:dateFn(0),MONTH:dateFn(1),DAY:dateFn(2)
   };
   function ev(n){
@@ -60,7 +60,7 @@ function workbook(text){
     }
     return 0;
   }
-  const fmt=v=>v===null?'0':isE(v)?v:typeof v==='string'?JSON.stringify(v):typeof v==='boolean'?(v?'TRUE':'FALSE'):isFinite(v)?''+v:'0';
-  return O.map(rf=>rf+C(9)+fmt(G(at(rf)[0],at(rf)[1]))+C(10)).join('');
+  const fmt=v=>v===null?'0':isE(v)?v:typeof v==='string'?JSON.stringify(v):typeof v==='boolean'?(v?'TRUE':'FALSE'):isFinite(v)?v:'0';
+  return O.map(rf=>rf+C(9)+fmt(G(...at(rf)))+C(10)).join('');
 }
 for(const id of F.readdirSync(I)){F.mkdirSync(O+'/'+id,{recursive:true});F.writeFileSync(O+'/'+id+'/values.txt',workbook(F.readFileSync(I+'/'+id+'/workbook.txt','utf8')));}
